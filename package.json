@@ -1,20 +1,21 @@
 {
-  "name": "Blueprint-AI",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "blueprint-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered Software Architecture Intelligence Platform",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "^11.20.0",
-      "onFail": "download"
-    }
+  "engines": {
+    "node": ">=22.0.0"
   },
-  "type": "module"
+  "devDependencies": {
+    "turbo": "^2.10.8"
+  }
 }
