@@ -58,6 +58,16 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/analyzer:
+    dependencies:
+      '@blueprint-ai/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/renderer:
     dependencies:
       '@blueprint-ai/schema':
