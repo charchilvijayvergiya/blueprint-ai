@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@blueprint-ai/analyzer": "workspace:*",
     "@blueprint-ai/renderer": "workspace:*",
     "@blueprint-ai/schema": "workspace:*",
     "next": "16.3.0",
