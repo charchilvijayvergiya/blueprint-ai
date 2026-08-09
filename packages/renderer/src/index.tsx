@@ -3,155 +3,340 @@ import type {
   ComponentNode,
   ComponentProps,
 } from "@blueprint-ai/schema";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 function getProps(node: ComponentNode): ComponentProps | undefined {
   return node.props;
 }
 
-function renderChildren(node: ComponentNode): ReactNode {
+function renderChildren(
+  node: ComponentNode,
+  document: BlueprintDocument,
+): ReactNode {
   return node.children?.map((child) => (
-    <BlueprintNode key={child.id} node={child} />
+    <BlueprintNode
+      key={child.id}
+      node={child}
+      document={document}
+    />
   ));
 }
 
-function BlueprintNode({ node }: { node: ComponentNode }) {
+function BlueprintNode({
+  node,
+  document,
+}: {
+  node: ComponentNode;
+  document: BlueprintDocument;
+}) {
   const props = getProps(node);
+  const { theme } = document;
+
+  const colors = theme.colors;
+  const spacing = theme.spacing;
+  const radius = theme.radius;
+  const shadows = theme.shadows;
+  const typography = theme.typography;
 
   switch (node.type) {
     case "page":
-      return <main>{renderChildren(node)}</main>;
+      return (
+        <main
+          style={{
+            minHeight: "100vh",
+            background: colors.background,
+            color: colors.text,
+            fontFamily: typography.fontFamily ?? "Arial, sans-serif",
+            fontSize: typography.bodySize ?? "16px",
+            lineHeight: typography.lineHeight ?? "1.5",
+          }}
+        >
+          {renderChildren(node, document)}
+        </main>
+      );
 
     case "container": {
-       const maxWidth =
-        props && "maxWidth" in props
+      const maxWidth =
+        props && "maxWidth" in props && props.maxWidth
           ? props.maxWidth
           : "1200px";
 
-        return (
-          <div
-            style={{
-              maxWidth,
-              margin: "0 auto",
-             }}
-          >
-            {renderChildren(node)}
-          </div>
-        );
-      }
-
-    case "section":
       return (
-        <section>
-          {props && "title" in props && props.title ? (
-            <h2>{props.title}</h2>
-          ) : null}
-
-          {props && "subtitle" in props && props.subtitle ? (
-            <p>{props.subtitle}</p>
-          ) : null}
-
-          {renderChildren(node)}
-        </section>
+        <div
+          style={{
+            width: "100%",
+            maxWidth,
+            margin: "0 auto",
+            padding: `0 ${spacing.md ?? "16px"}`,
+          }}
+        >
+          {renderChildren(node, document)}
+        </div>
       );
+    }
 
     case "navigation":
       return (
-        <nav>
+        <nav
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: spacing.md ?? "16px",
+            padding: `${spacing.md ?? "16px"} ${spacing.xl ?? "32px"}`,
+            background: colors.surface,
+            borderBottom: `1px solid ${colors.border}`,
+          }}
+        >
           {props && "logo" in props && props.logo ? (
-            <strong>{props.logo}</strong>
+            <strong
+              style={{
+                fontSize: "18px",
+                fontWeight: typography.headingWeight ?? 700,
+              }}
+            >
+              {props.logo}
+            </strong>
           ) : null}
 
-          {props && "items" in props
-            ? props.items?.map((item) => (
-                <a key={item.href} href={item.href}>
-                  {item.label}
-                </a>
-              ))
-            : null}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: spacing.md ?? "16px",
+            }}
+          >
+            {props && "items" in props
+              ? props.items?.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    style={{
+                      color: colors.text,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                ))
+              : null}
+          </div>
 
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </nav>
       );
 
     case "hero":
       return (
-        <header>
+        <header
+          style={{
+            padding: `${spacing["2xl"] ?? "48px"} ${spacing.md ?? "16px"}`,
+            textAlign: "center",
+            background: colors.background,
+          }}
+        >
           {props && "eyebrow" in props && props.eyebrow ? (
-            <span>{props.eyebrow}</span>
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: spacing.sm ?? "8px",
+                padding: `${spacing.xs ?? "4px"} ${spacing.sm ?? "8px"}`,
+                border: `1px solid ${colors.border}`,
+                borderRadius: radius.full ?? "9999px",
+                color: colors.muted,
+                fontSize: "13px",
+              }}
+            >
+              {props.eyebrow}
+            </div>
           ) : null}
 
           {props && "heading" in props && props.heading ? (
-            <h1>{props.heading}</h1>
+            <h1
+              style={{
+                margin: 0,
+                color: colors.text,
+                fontSize: "clamp(2.5rem, 6vw, 4.5rem)",
+                lineHeight: "1.05",
+                fontWeight: typography.headingWeight ?? 700,
+              }}
+            >
+              {props.heading}
+            </h1>
           ) : null}
 
           {props && "description" in props && props.description ? (
-            <p>{props.description}</p>
+            <p
+              style={{
+                maxWidth: "700px",
+                margin: `${spacing.lg ?? "24px"} auto 0`,
+                color: colors.muted,
+                fontSize: typography.bodySize ?? "16px",
+              }}
+            >
+              {props.description}
+            </p>
           ) : null}
 
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </header>
       );
 
-    case "heading":
+    case "section":
       return (
-        <>
-          {(() => {
-            const level =
-              props && "level" in props && props.level
-                ? props.level
-                : 2;
+        <section
+          style={{
+            maxWidth: "1000px",
+            margin: "0 auto",
+            padding: `${spacing["2xl"] ?? "48px"} ${
+              spacing.md ?? "16px"
+            }`,
+          }}
+        >
+          {props && "title" in props && props.title ? (
+            <h2
+              style={{
+                margin: 0,
+                color: colors.text,
+                fontSize: "28px",
+                fontWeight: typography.headingWeight ?? 700,
+              }}
+            >
+              {props.title}
+            </h2>
+          ) : null}
 
-            const text =
-              props && "text" in props
-                ? props.text
-                : "";
+          {props && "subtitle" in props && props.subtitle ? (
+            <p
+              style={{
+                marginTop: spacing.sm ?? "8px",
+                color: colors.muted,
+              }}
+            >
+              {props.subtitle}
+            </p>
+          ) : null}
 
-            switch (level) {
-              case 1:
-                return <h1>{text}</h1>;
-              case 2:
-                return <h2>{text}</h2>;
-              case 3:
-                return <h3>{text}</h3>;
-              case 4:
-                return <h4>{text}</h4>;
-              case 5:
-                return <h5>{text}</h5>;
-              case 6:
-                return <h6>{text}</h6>;
-            }
-          })()}
-
-          {renderChildren(node)}
-        </>
+          {renderChildren(node, document)}
+        </section>
       );
+
+    case "heading": {
+      const level =
+        props && "level" in props && props.level ? props.level : 2;
+
+      const text =
+        props && "text" in props
+          ? props.text
+          : "";
+
+      const headingStyle: CSSProperties = {
+        color: colors.text,
+        fontWeight: typography.headingWeight ?? 700,
+      };
+
+      switch (level) {
+        case 1:
+          return <h1 style={headingStyle}>{text}</h1>;
+        case 2:
+          return <h2 style={headingStyle}>{text}</h2>;
+        case 3:
+          return <h3 style={headingStyle}>{text}</h3>;
+        case 4:
+          return <h4 style={headingStyle}>{text}</h4>;
+        case 5:
+          return <h5 style={headingStyle}>{text}</h5>;
+        case 6:
+          return <h6 style={headingStyle}>{text}</h6>;
+      }
+    }
 
     case "text":
       return (
-        <p>
+        <p
+          style={{
+            color: colors.text,
+            fontWeight: typography.bodyWeight ?? 400,
+          }}
+        >
           {props && "text" in props ? props.text : ""}
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </p>
       );
 
-    case "button":
+    case "button": {
+      const variant =
+        props && "variant" in props && props.variant
+          ? props.variant
+          : "primary";
+
+      const buttonStyles: CSSProperties = {
+        display: "inline-block",
+        marginTop: spacing.lg ?? "24px",
+        padding: `${spacing.sm ?? "8px"} ${spacing.lg ?? "24px"}`,
+        borderRadius: radius.md ?? "8px",
+        border: "none",
+        fontSize: "14px",
+        fontWeight: 600,
+        cursor: "pointer",
+        textDecoration: "none",
+      };
+
+      if (variant === "primary") {
+        buttonStyles.background = colors.primary;
+        buttonStyles.color = colors.background;
+      } else if (variant === "secondary") {
+        buttonStyles.background = colors.secondary;
+        buttonStyles.color = colors.background;
+      } else if (variant === "outline") {
+        buttonStyles.background = "transparent";
+        buttonStyles.color = colors.text;
+        buttonStyles.border = `1px solid ${colors.border}`;
+      } else {
+        buttonStyles.background = "transparent";
+        buttonStyles.color = colors.text;
+      }
+
+      const label =
+        props && "label" in props ? props.label : "Button";
+
+      if (props && "href" in props && props.href) {
+        return (
+          <a href={props.href} style={buttonStyles}>
+            {label}
+          </a>
+        );
+      }
+
       return (
-        <button type="button">
-          {props && "label" in props ? props.label : "Button"}
+        <button type="button" style={buttonStyles}>
+          {label}
         </button>
       );
+    }
 
     case "link":
       return (
-        <a href={props && "href" in props ? props.href : "#"}>
+        <a
+          href={props && "href" in props ? props.href : "#"}
+          style={{
+            color: colors.accent,
+            textDecoration: "none",
+          }}
+        >
           {props && "label" in props ? props.label : "Link"}
         </a>
       );
 
     case "image":
       return (
-        <div>
+        <div
+          style={{
+            overflow: "hidden",
+            borderRadius: radius.md ?? "8px",
+            background: colors.surface,
+          }}
+        >
           {props && "assetId" in props ? (
             <span>Image: {props.assetId}</span>
           ) : null}
@@ -160,16 +345,34 @@ function BlueprintNode({ node }: { node: ComponentNode }) {
 
     case "card":
       return (
-        <article>
+        <article
+          style={{
+            padding: spacing.lg ?? "24px",
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+            borderRadius: radius.lg ?? "16px",
+            boxShadow: shadows.sm ?? "none",
+          }}
+        >
           {props && "title" in props && props.title ? (
-            <h3>{props.title}</h3>
+            <h3
+              style={{
+                margin: 0,
+                color: colors.text,
+                fontWeight: typography.headingWeight ?? 700,
+              }}
+            >
+              {props.title}
+            </h3>
           ) : null}
 
           {props && "description" in props && props.description ? (
-            <p>{props.description}</p>
+            <p style={{ color: colors.muted }}>
+              {props.description}
+            </p>
           ) : null}
 
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </article>
       );
 
@@ -186,10 +389,10 @@ function BlueprintNode({ node }: { node: ComponentNode }) {
             gap:
               props && "gap" in props && props.gap
                 ? props.gap
-                : "1rem",
+                : spacing.md ?? "16px",
           }}
         >
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </div>
       );
 
@@ -207,18 +410,26 @@ function BlueprintNode({ node }: { node: ComponentNode }) {
             gap:
               props && "gap" in props && props.gap
                 ? props.gap
-                : "1rem",
+                : spacing.md ?? "16px",
           }}
         >
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </div>
       );
 
     case "footer":
       return (
-        <footer>
+        <footer
+          style={{
+            padding: spacing.xl ?? "32px",
+            textAlign: "center",
+            background: colors.surface,
+            borderTop: `1px solid ${colors.border}`,
+            color: colors.muted,
+          }}
+        >
           {props && "copyright" in props ? props.copyright : null}
-          {renderChildren(node)}
+          {renderChildren(node, document)}
         </footer>
       );
 
@@ -232,5 +443,10 @@ export function BlueprintRenderer({
 }: {
   document: BlueprintDocument;
 }) {
-  return <BlueprintNode node={document.root} />;
+  return (
+    <BlueprintNode
+      node={document.root}
+      document={document}
+    />
+  );
 }
