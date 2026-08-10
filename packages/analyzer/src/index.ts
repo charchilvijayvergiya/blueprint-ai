@@ -134,3 +134,241 @@ export function analyzeCloneInput(
     },
   };
 }
+
+export function analyzeWebsiteSnapshot(
+  snapshot: import("./website").WebsiteSnapshot,
+  options: AnalyzeOptions = {},
+): BlueprintDocument {
+  const title = options.title ?? snapshot.title;
+
+  const heading = snapshot.headings[0] || title;
+
+  const description =
+    snapshot.description ||
+    snapshot.paragraphs[0] ||
+    `Generated from ${snapshot.url}`;
+
+  const primaryButton =
+    snapshot.buttons[0]?.text ||
+    snapshot.links[0]?.text ||
+    "Get Started";
+
+  const children: BlueprintDocument["root"]["children"] = [];
+
+  if (snapshot.navigation.length > 0) {
+    children.push({
+      id: "navigation",
+      type: "navigation",
+      props: {
+        logo: title,
+        items: snapshot.navigation.map((item) => ({
+          label: item.text,
+          href: item.href,
+        })),
+      },
+    });
+  }
+
+  children.push({
+    id: "hero",
+    type: "hero",
+    props: {
+      eyebrow: snapshot.url,
+      heading,
+      description,
+    },
+    children: [
+      {
+        id: "hero-button",
+        type: "button",
+        props: {
+          label: primaryButton,
+          variant: "primary",
+        },
+      },
+    ],
+  });
+
+  const contentChildren: BlueprintDocument["root"]["children"] = [];
+
+  for (const [index, headingText] of snapshot.headings
+    .slice(1)
+    .entries()) {
+    contentChildren.push({
+      id: `heading-${index + 2}`,
+      type: "heading",
+      props: {
+        text: headingText,
+        level: 2,
+      },
+    });
+  }
+
+  for (const [index, paragraph] of snapshot.paragraphs
+    .slice(1)
+    .entries()) {
+    contentChildren.push({
+      id: `paragraph-${index + 1}`,
+      type: "text",
+      props: {
+        text: paragraph,
+      },
+    });
+  }
+
+  if (snapshot.links.length > 0) {
+    contentChildren.push({
+      id: "detected-links",
+      type: "stack",
+      props: {
+        direction: "column",
+        gap: "8px",
+      },
+      children: snapshot.links.slice(0, 10).map((link, index) => ({
+        id: `link-${index}`,
+        type: "link",
+        props: {
+          label: link.text,
+          href: link.href,
+        },
+      })),
+    });
+  }
+
+  if (snapshot.images.length > 0) {
+    contentChildren.push({
+      id: "detected-images",
+      type: "grid",
+      props: {
+        columns: Math.min(snapshot.images.length, 3),
+        gap: "16px",
+      },
+      children: snapshot.images.slice(0, 6).map((image, index) => ({
+        id: `image-${index}`,
+        type: "image",
+        props: {
+          assetId: `image-${index}`,
+          alt: image.alt || `Image ${index + 1}`,
+        },
+      })),
+    });
+  }
+
+  if (snapshot.lists.length > 0) {
+    for (const [listIndex, items] of snapshot.lists.entries()) {
+      contentChildren.push({
+        id: `list-${listIndex}`,
+        type: "stack",
+        props: {
+          direction: "column",
+          gap: "8px",
+        },
+        children: items.slice(0, 10).map((item, itemIndex) => ({
+          id: `list-${listIndex}-item-${itemIndex}`,
+          type: "text",
+          props: {
+            text: item,
+          },
+        })),
+      });
+    }
+  }
+
+  if (contentChildren.length === 0) {
+    contentChildren.push({
+      id: "content-text",
+      type: "text",
+      props: {
+        text: "No additional structured content was detected.",
+      },
+    });
+  }
+
+  children.push({
+    id: "content",
+    type: "section",
+    props: {
+      title: "Detected Interface",
+      subtitle: [
+        `${snapshot.headings.length} headings`,
+        `${snapshot.links.length} links`,
+        `${snapshot.buttons.length} buttons`,
+        `${snapshot.images.length} images`,
+        `${snapshot.paragraphs.length} paragraphs`,
+      ].join(", "),
+    },
+    children: contentChildren,
+  });
+
+  return {
+    version: "0.1",
+
+    page: {
+      title,
+      description,
+      viewport: {
+        width: 1440,
+        height: 900,
+      },
+    },
+
+    theme: {
+      colors: {
+        primary: "#000000",
+        secondary: "#666666",
+        background: "#ffffff",
+        surface: "#f5f5f5",
+        text: "#111111",
+        muted: "#737373",
+        border: "#e5e5e5",
+        accent: "#2563eb",
+      },
+
+      typography: {
+        fontFamily: "Inter",
+        headingWeight: 700,
+        bodyWeight: 400,
+        bodySize: "16px",
+        lineHeight: "1.5",
+      },
+
+      spacing: {
+        xs: "4px",
+        sm: "8px",
+        md: "16px",
+        lg: "24px",
+        xl: "32px",
+        "2xl": "48px",
+      },
+
+      radius: {
+        sm: "4px",
+        md: "8px",
+        lg: "16px",
+        full: "9999px",
+      },
+
+      shadows: {
+        sm: "0 1px 2px rgba(0,0,0,0.05)",
+        md: "0 4px 6px rgba(0,0,0,0.1)",
+        lg: "0 10px 25px rgba(0,0,0,0.1)",
+      },
+    },
+
+    assets: snapshot.images.map((image, index) => ({
+      id: `image-${index}`,
+      type: "image",
+      source: image.src,
+      alt: image.alt || `Image ${index + 1}`,
+    })),
+
+    root: {
+      id: "page-root",
+      type: "page",
+      children,
+    },
+  };
+}
+
+export { fetchWebsite } from "./website";
+export type { WebsiteSnapshot } from "./website";
